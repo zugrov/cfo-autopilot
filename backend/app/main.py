@@ -26,7 +26,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3001", "https://app.cfo-autopilot.ru"],
+    allow_origins=[
+        "http://localhost:3001",
+        "https://app.cfo-autopilot.ru",
+        "https://cfo.maxima-consulting.ru",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

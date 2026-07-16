@@ -1,0 +1,16 @@
+# Prod override для VPS: сервисы только на localhost, prod API URL.
+# Запуск: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8010:8000"
+
+  frontend:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: https://cfo.maxima-consulting.ru/api
+    environment:
+      NEXT_PUBLIC_API_URL: https://cfo.maxima-consulting.ru/api
+    ports:
+      - "127.0.0.1:3000:3000"

@@ -28,18 +28,48 @@
 
 ## B. Deploy checklist (VPS / Yandex Cloud / Selectel)
 
-- [ ] **Postgres 16** — создана БД `cfo_autopilot`
+- [ ] **Postgres 16** — в Docker Compose или managed
 - [ ] **Redis 7** — доступен worker-у
 - [ ] **Миграции:** `cd backend && poetry run alembic upgrade head`
-- [ ] **Backend:** `uvicorn app.main:app --host 0.0.0.0 --port 8000` (prod: gunicorn + uvicorn workers)
-- [ ] **Worker:** `arq app.workers.settings.WorkerSettings` (отдельный процесс)
-- [ ] **Frontend:** `npm run build && npm start` (или reverse proxy на static)
-- [ ] **Health:** `curl https://your-api/health` → `{"status":"ok"}`
-- [ ] **Smoke API:** `./scripts/pilot-smoke.sh` с `BASE_URL=https://your-api`
-- [ ] **CORS:** в [`backend/app/main.py`](../backend/app/main.py) добавлен prod-origin frontend
+- [ ] **Prod env:** `backend/.env` на сервере (не в git — см. `.gitignore`)
+- [ ] **Docker prod:** `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`
+- [ ] **Health:** `curl http://127.0.0.1:8010/health` → `{"status":"ok"}`
+- [ ] **Smoke API:** `./scripts/pilot-smoke.sh` с `BASE_URL=https://cfo.maxima-consulting.ru/api`
+- [ ] **CORS:** prod-origin в [`backend/app/main.py`](../backend/app/main.py)
 - [ ] **Secrets:** JWT, LLM, Telegram, SMTP — только в env, не в git
 
-### Локальная подготовка
+### Docker Compose
+
+**Локально / dev (Docker):**
+```bash
+docker compose up -d --build
+# frontend: http://localhost:3001, backend: http://localhost:8000
+```
+
+**Prod (VPS):**
+```bash
+cd /var/www/cfo-autopilot
+
+# Pre-flight: backend/.env не должен быть в git
+git check-ignore -v backend/.env
+git ls-files backend/.env   # пустой вывод
+
+git fetch origin
+git pull origin main
+
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Nginx: `/` → `127.0.0.1:3000`, `/api` → `127.0.0.1:8010`.
+
+**Цикл обновления после push в GitHub:**
+```bash
+git pull origin main
+docker compose -f docker-compose.yml -f docker-compose.prod.yml build --no-cache frontend
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --force-recreate
+```
+
+### Локальная подготовка (без Docker)
 
 ```bash
 ./setup-local.sh   # Postgres + Redis + мигraции
