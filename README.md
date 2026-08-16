@@ -14,19 +14,14 @@
 
 ### 1. Переменные окружения
 
-```bash
-cd backend
-cp .env.example .env
-# Отредактируй .env — укажи DATABASE_URL для твоего PostgreSQL
-# Пример для Postgres.app без пароля:
-# DATABASE_URL=postgresql+asyncpg://maximzugrov@localhost:5432/cfo_autopilot
-```
+Секреты в Infisical Cloud (проект `cfo_autopilot-main`, env `dev`). `.infisical.json` в корне репозитория.
 
 ```bash
-cd frontend
-cp .env.local.example .env.local
-# NEXT_PUBLIC_API_URL=http://localhost:8000 (по умолчанию)
+brew install infisical/get-cli/infisical   # один раз
+infisical login                            # один раз
 ```
+
+Шаблоны ключей: `backend/.env.example`, `frontend/.env.example`.
 
 ### 2. База данных
 
@@ -45,7 +40,7 @@ DATABASE_URL=postgresql://maximzugrov@localhost:5432/cfo_autopilot \
 ```bash
 cd backend
 poetry install
-poetry run uvicorn app.main:app --reload --port 8000
+infisical run --project-config-dir .. --env dev -- poetry run uvicorn app.main:app --reload --port 8000
 ```
 
 Проверка:
@@ -57,7 +52,7 @@ poetry run uvicorn app.main:app --reload --port 8000
 ```bash
 cd frontend
 npm install
-npm run dev
+infisical run --project-config-dir .. --env dev -- npm run dev
 ```
 
 Открой `http://localhost:3001` — лендинг и вход в приложение.
