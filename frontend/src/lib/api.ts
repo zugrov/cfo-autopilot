@@ -1,4 +1,16 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+function resolveApiBase(): string {
+  if (typeof window !== 'undefined') {
+    const isLocalHost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    if (!isLocalHost) return '/api'
+  }
+  const fromEnv = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '')
+  if (fromEnv) return fromEnv
+  return 'http://localhost:8000'
+}
+
+const API_BASE = resolveApiBase()
 
 function getToken(): string | null {
   if (typeof window === 'undefined') return null
