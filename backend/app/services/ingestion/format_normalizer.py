@@ -131,11 +131,16 @@ def _extract_pdf_text(raw_bytes: bytes) -> str:
     import pdfplumber
 
     parts: list[str] = []
-    with pdfplumber.open(io.BytesIO(raw_bytes)) as pdf:
-        for page in pdf.pages[:20]:
-            text = page.extract_text()
-            if text:
-                parts.append(text)
+    try:
+        with pdfplumber.open(io.BytesIO(raw_bytes)) as pdf:
+            for page in pdf.pages[:20]:
+                text = page.extract_text()
+                if text:
+                    parts.append(text)
+    except Exception:
+        raise ValueError(
+            "Не удалось прочитать PDF. Экспортируйте выписку в CSV или Excel."
+        )
     result = "\n".join(parts).strip()
     if not result:
         raise ValueError("PDF не содержит извлекаемого текста (возможно, это скан)")
