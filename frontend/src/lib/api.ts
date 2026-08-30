@@ -62,6 +62,20 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+async function uploadFetch<T>(path: string, fd: FormData): Promise<T> {
+  const token = getToken()
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: fd,
+  })
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ detail: res.statusText }))
+    throw new Error(formatApiError(error.detail ?? res.statusText))
+  }
+  return res.json() as Promise<T>
+}
+
 export type ExplainReason = {
   type: 'debit' | 'credit' | 'obligations'
   label: string
@@ -257,23 +271,19 @@ export const api = {
     const fd = new FormData()
     fd.append('file', file)
     fd.append('bank_key', bankKey)
-    const token = getToken()
-    return fetch(`${API_BASE}/imports/bank`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    }).then((r) => r.json())
+    return uploadFetch<{ status: string; error_log?: Array<{ error: string }>; meta?: Record<string, unknown> }>(
+      '/imports/bank',
+      fd,
+    )
   },
 
   uploadOneC: (file: File) => {
     const fd = new FormData()
     fd.append('file', file)
-    const token = getToken()
-    return fetch(`${API_BASE}/imports/onec`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: fd,
-    }).then((r) => r.json())
+    return uploadFetch<{ status: string; error_log?: Array<{ error: string }>; meta?: Record<string, unknown> }>(
+      '/imports/onec',
+      fd,
+    )
   },
 
   listObligations: () =>

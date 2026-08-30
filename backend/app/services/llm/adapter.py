@@ -70,6 +70,19 @@ def _cache_key(question: str, data_version: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _is_configured_api_key(value: str) -> bool:
+    if not value or not value.strip():
+        return False
+    return not value.strip().lower().startswith("your-")
+
+
+def _llm_unavailable_message() -> str:
+    return (
+        "PDF/DOCX/MD требуют LLM (OpenRouter или YandexGPT). "
+        "Загрузите CSV или Excel, либо настройте API-ключи на сервере."
+    )
+
+
 async def _call_openrouter(prompt: str, system: str, max_tokens: int = 500) -> str:
     headers = {
         "Authorization": f"Bearer {settings.openrouter_api_key}",
@@ -166,13 +179,14 @@ async def extract_structured_json(
     clean_prompt = redact_pii(prompt)
     clean_system = redact_pii(system)
 
-    has_openrouter = bool(settings.openrouter_api_key)
-    has_yandex = bool(settings.yandex_gpt_api_key and settings.yandex_gpt_folder_id)
+    has_openrouter = _is_configured_api_key(settings.openrouter_api_key)
+    has_yandex = (
+        _is_configured_api_key(settings.yandex_gpt_api_key)
+        and _is_configured_api_key(settings.yandex_gpt_folder_id)
+    )
 
     if not has_openrouter and not has_yandex:
-        raise ValueError(
-            "PDF/DOCX/MD требуют настроенный LLM (OpenRouter или YandexGPT)"
-        )
+        raise ValueError(_llm_unavailable_message())
 
     use_fallback = _should_use_fallback()
 
@@ -182,11 +196,16 @@ async def extract_structured_json(
         if has_openrouter:
             return await _call_openrouter(clean_prompt, clean_system, max_tokens)
         return await _call_yandexgpt(clean_prompt, clean_system, max_tokens)
-    except Exception:
+    except httpx.HTTPStatusError:
         if not use_fallback and has_yandex and has_openrouter:
             _record_openrouter_error()
-            return await _call_yandexgpt(clean_prompt, clean_system, max_tokens)
-        raise
+            try:
+                return await _call_yandexgpt(clean_prompt, clean_system, max_tokens)
+            except httpx.HTTPStatusError:
+                raise ValueError(_llm_unavailable_message())
+        raise ValueError(_llm_unavailable_message())
+    except httpx.RequestError:
+        raise ValueError("LLM временно недоступен. Попробуйте CSV или Excel.")
 
 
 async def ask_llm(
@@ -214,8 +233,11 @@ async def ask_llm(
     )
     prompt = f"Данные компании:\n{clean_context}\n\nВопрос: {clean_question}"
 
-    has_openrouter = bool(settings.openrouter_api_key)
-    has_yandex = bool(settings.yandex_gpt_api_key and settings.yandex_gpt_folder_id)
+    has_openrouter = _is_configured_api_key(settings.openrouter_api_key)
+    has_yandex = (
+        _is_configured_api_key(settings.yandex_gpt_api_key)
+        and _is_configured_api_key(settings.yandex_gpt_folder_id)
+    )
 
     if not has_openrouter and not has_yandex:
         result = {
