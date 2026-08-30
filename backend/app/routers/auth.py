@@ -23,6 +23,44 @@ from app.services.billing.access import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+def _default_company_name(email: str) -> str:
+    local = email.split("@", 1)[0].strip()
+    return local or "Complimentary"
+
+
+async def _create_owner_account(
+    db: AsyncSession,
+    email: str,
+    company_name: str,
+) -> TokenResponse:
+    company_id = uuid.uuid4()
+    user_id = uuid.uuid4()
+
+    await db.execute(
+        text(
+            "INSERT INTO company (id, name, timezone, settings_json, created_at) "
+            "VALUES (:id, :name, 'Europe/Moscow', '{}', now())"
+        ),
+        {"id": company_id, "name": company_name},
+    )
+    await db.execute(
+        text(
+            'INSERT INTO "user" (id, company_id, email, role, is_active, created_at) '
+            "VALUES (:id, :company_id, :email, 'owner', true, now())"
+        ),
+        {"id": user_id, "company_id": company_id, "email": email},
+    )
+    await ensure_subscription_for_company(db, company_id, email)
+    await db.commit()
+
+    token = create_access_token(user_id=user_id, company_id=company_id, role="owner")
+    return TokenResponse(
+        access_token=token,
+        company_id=str(company_id),
+        user_id=str(user_id),
+    )
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     company_name: str
@@ -93,32 +131,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     if existing.fetchone():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
-    company_id = uuid.uuid4()
-    user_id = uuid.uuid4()
-
-    await db.execute(
-        text(
-            "INSERT INTO company (id, name, timezone, settings_json, created_at) "
-            "VALUES (:id, :name, 'Europe/Moscow', '{}', now())"
-        ),
-        {"id": company_id, "name": body.company_name},
-    )
-    await db.execute(
-        text(
-            'INSERT INTO "user" (id, company_id, email, role, is_active, created_at) '
-            "VALUES (:id, :company_id, :email, 'owner', true, now())"
-        ),
-        {"id": user_id, "company_id": company_id, "email": body.email},
-    )
-    await ensure_subscription_for_company(db, company_id, body.email)
-    await db.commit()
-
-    token = create_access_token(user_id=user_id, company_id=company_id, role="owner")
-    return TokenResponse(
-        access_token=token,
-        company_id=str(company_id),
-        user_id=str(user_id),
-    )
+    return await _create_owner_account(db, body.email, body.company_name)
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -130,6 +143,10 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
     )
     row = result.fetchone()
     if not row:
+        if is_complimentary_email(body.email):
+            return await _create_owner_account(
+                db, body.email, _default_company_name(body.email)
+            )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
     user_id, company_id, role = row
