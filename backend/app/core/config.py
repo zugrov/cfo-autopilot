@@ -31,12 +31,16 @@ class Settings(BaseSettings):
     yookassa_secret_key: str = ""
     yookassa_vat_code: int = 1  # без НДС (НПД)
 
-    # LLM
+    # LLM (устаревший прямой путь — сохранён в adapter.py как страховка на случай отката)
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "anthropic/claude-sonnet-4-5"
     yandex_gpt_api_key: str = ""
     yandex_gpt_folder_id: str = ""
+
+    # LLM Router (основной путь: extraction и financial_analysis идут через него)
+    llm_router_url: str = "http://llm-router:8000"
+    llm_router_internal_secret: str = ""
 
     # JWT
     jwt_secret: str = "change-me"

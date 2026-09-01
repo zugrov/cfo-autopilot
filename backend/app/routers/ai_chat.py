@@ -89,26 +89,14 @@ async def ai_chat(
 
     context = "\n".join(context_parts) if context_parts else "Данные не загружены"
 
-    # data_version = max updated_at import_batch
-    dv_row = await db.execute(
-        text("SELECT MAX(updated_at) FROM import_batch WHERE company_id = :cid"),
-        {"cid": cid},
-    )
-    data_version = str(dv_row.scalar() or "")
-
-    # Настройка провайдера из company.settings_json
-    pref_row = await db.execute(
-        text("SELECT settings_json FROM company WHERE id = :cid"),
-        {"cid": cid},
-    )
-    settings_json = pref_row.scalar() or {}
-    preferred = settings_json.get("llm_provider", "openrouter")
+    # company.settings_json.llm_provider — deprecated, модель выбирает llm-router по task_type,
+    # значение больше не читается для роутинга.
 
     result = await ask_llm(
         question=body.question,
         context=context,
-        data_version=data_version,
-        preferred_provider=preferred,
+        company_id=str(cid),
+        user_id=str(current_user.id),
     )
 
     await increment_ai_usage(db, cid)
