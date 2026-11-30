@@ -1,0 +1,57 @@
+# Контекст: ./frontend (docker-compose*.yml). npm ci и next build идут внутри
+# builder-стадии. В финальный образ копируются только standalone, static и public.
+
+# Секреты. .env.example и .env.local.example сборке не нужны: Next не читает
+# *.example, а NEXT_PUBLIC_* приходят как ARG/ENV в Dockerfile.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Git. Корень репозитория вне контекста; вложенный .git тоже не копируем.
+.git
+**/.git
+
+# Локальные зависимости. Иначе COPY . . затрёт результат npm ci.
+node_modules
+**/node_modules
+.venv
+**/.venv
+venv
+**/venv
+
+# Кэши. .next создаёт next build внутри образа.
+__pycache__
+**/__pycache__
+*.pyc
+**/*.pyc
+*.pyo
+**/*.pyo
+*.pyd
+**/*.pyd
+.pytest_cache
+**/.pytest_cache
+.mypy_cache
+**/.mypy_cache
+.ruff_cache
+**/.ruff_cache
+.cache
+**/.cache
+.turbo
+**/.turbo
+.next
+**/.next
+
+# Локальные артефакты. Сборка пишет в .next, эти каталоги на хосте не вход.
+dist
+**/dist
+build
+**/build
+out
+**/out
+
+# Логи
+*.log
+**/*.log
+logs
+**/logs
