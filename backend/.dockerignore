@@ -1,0 +1,55 @@
+# Контекст: ./backend (docker-compose*.yml). Зависимости ставит poetry внутри
+# образа, исходники app/ копируются как есть. Эти пути сборке не нужны.
+
+# Секреты. Шаблоны .env.example тоже не читаются сборкой: pydantic берёт
+# переменные в рантайме из окружения (compose env_file), не из образа.
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Git. Корень репозитория вне контекста; вложенный .git тоже не копируем.
+.git
+**/.git
+
+# Локальные зависимости. В образе их ставит poetry, не копия с хоста.
+node_modules
+**/node_modules
+.venv
+**/.venv
+venv
+**/venv
+
+# Кэши и байткод
+__pycache__
+**/__pycache__
+*.pyc
+**/*.pyc
+*.pyo
+**/*.pyo
+*.pyd
+**/*.pyd
+.pytest_cache
+**/.pytest_cache
+.mypy_cache
+**/.mypy_cache
+.ruff_cache
+**/.ruff_cache
+.cache
+**/.cache
+.poetry-cache
+**/.poetry-cache
+
+# Локальные артефакты сборки. Образ их не использует: код — это app/.
+dist
+**/dist
+build
+**/build
+.next
+**/.next
+
+# Логи
+*.log
+**/*.log
+logs
+**/logs
